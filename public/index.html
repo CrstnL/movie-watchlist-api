@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Movie Watchlist</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Navigation -->
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="site-name" href="#dashboard">Movie Watchlist</a>
+      <nav aria-label="Main">
+        <a href="#dashboard">Dashboard</a>
+        <a href="#watchlist">Watchlist</a>
+        <a href="/api-docs">API docs</a>
+      </nav>
+      <button type="button" class="button primary" id="add-button">Add movie</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Dashboard: the numbers are filled in by script.js -->
+    <section id="dashboard">
+      <h1>Dashboard</h1>
+      <dl class="stats">
+        <div>
+          <dt>Total movies</dt>
+          <dd id="stat-total">–</dd>
+        </div>
+        <div>
+          <dt><span class="dot plan"></span>Plan to watch</dt>
+          <dd id="stat-plan">–</dd>
+        </div>
+        <div>
+          <dt><span class="dot watching"></span>Watching</dt>
+          <dd id="stat-watching">–</dd>
+        </div>
+        <div>
+          <dt><span class="dot completed"></span>Completed</dt>
+          <dd id="stat-completed">–</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Watchlist -->
+    <section id="watchlist">
+      <h2>Watchlist</h2>
+
+      <form class="filters" id="filters" role="search">
+        <label class="search-field">
+          Search
+          <input type="search" id="search" placeholder="Movie title">
+        </label>
+        <label>
+          Genre
+          <select id="genre-filter">
+            <option value="">All genres</option>
+          </select>
+        </label>
+        <label>
+          Status
+          <select id="status-filter">
+            <option value="">All statuses</option>
+            <option>Plan to Watch</option>
+            <option>Watching</option>
+            <option>Completed</option>
+          </select>
+        </label>
+        <label>
+          Sort by
+          <!-- Each value is "field:order" -->
+          <select id="sort">
+            <option value="created_at:desc">Recently added</option>
+            <option value="title:asc">Title, A to Z</option>
+            <option value="title:desc">Title, Z to A</option>
+            <option value="release_year:desc">Newest release</option>
+            <option value="release_year:asc">Oldest release</option>
+          </select>
+        </label>
+      </form>
+
+      <!-- Shows "Loading", "no movies" and error messages -->
+      <div class="list-message" id="list-message" role="status" hidden>
+        <p id="list-message-text"></p>
+        <button type="button" class="button" id="list-message-button" hidden></button>
+      </div>
+
+      <!-- The movie cards are added here by script.js -->
+      <ul class="movie-grid" id="movie-grid"></ul>
+    </section>
+  </main>
+
+  <!-- Add and edit form -->
+  <dialog id="movie-dialog" aria-labelledby="form-title">
+    <form id="movie-form" novalidate>
+      <h2 id="form-title">Add movie</h2>
+
+      <div class="form-grid">
+        <label class="wide">
+          Title
+          <input type="text" name="title" maxlength="255" required>
+          <span class="field-error" data-error-for="title"></span>
+        </label>
+        <label>
+          Genre
+          <input type="text" name="genre" maxlength="100" list="genre-list" required>
+          <span class="field-error" data-error-for="genre"></span>
+        </label>
+        <label>
+          Release year
+          <input type="number" name="release_year" min="1888" step="1" required>
+          <span class="field-error" data-error-for="release_year"></span>
+        </label>
+        <label>
+          Status
+          <select name="status">
+            <option>Plan to Watch</option>
+            <option>Watching</option>
+            <option>Completed</option>
+          </select>
+          <span class="field-error" data-error-for="status"></span>
+        </label>
+        <label>
+          Rating, 1 to 5 (optional)
+          <input type="number" name="rating" min="1" max="5" step="0.1">
+          <span class="field-error" data-error-for="rating"></span>
+        </label>
+        <label class="wide">
+          Director (optional)
+          <input type="text" name="director" maxlength="255">
+          <span class="field-error" data-error-for="director"></span>
+        </label>
+        <label class="wide">
+          Poster URL (optional)
+          <input type="url" name="poster_url" placeholder="https://">
+          <span class="field-error" data-error-for="poster_url"></span>
+        </label>
+        <label class="wide">
+          Description (optional)
+          <textarea name="description" rows="3"></textarea>
+          <span class="field-error" data-error-for="description"></span>
+        </label>
+      </div>
+
+      <datalist id="genre-list"></datalist>
+      <p class="form-error" id="form-error" role="alert"></p>
+
+      <div class="dialog-buttons">
+        <button type="button" class="button" id="cancel-form">Cancel</button>
+        <button type="submit" class="button primary" id="save-button">Save movie</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete confirmation -->
+  <dialog id="delete-dialog" class="small" aria-labelledby="delete-title">
+    <h2 id="delete-title">Delete this movie?</h2>
+    <p id="delete-text"></p>
+    <p class="form-error" id="delete-error" role="alert"></p>
+    <div class="dialog-buttons">
+      <button type="button" class="button" id="cancel-delete">Cancel</button>
+      <button type="button" class="button danger" id="confirm-delete">Delete movie</button>
+    </div>
+  </dialog>
+
+  <!-- Short success message -->
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

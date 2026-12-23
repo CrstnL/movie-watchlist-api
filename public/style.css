@@ -1,0 +1,490 @@
+/* public/style.css */
+/* The design of the optional website. */
+
+/* Colors are saved here once, so they are easy to change. */
+:root {
+  --background: #11111b;
+  --surface: #1a1a29;
+  --border: #30304a;
+  --text: #ecebf5;
+  --muted: #a5a3bd;
+  --accent: #a596ff;
+  --accent-dark: #17123a;
+  --plan: #a596ff;
+  --watching: #5cc3f5;
+  --completed: #6fd6a4;
+  --danger: #ff8d92;
+  --radius: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Make sure hidden elements stay hidden, even if they use flex or grid. */
+[hidden] {
+  display: none !important;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* Keep headings visible below the fixed header after a menu click. */
+  scroll-padding-top: 90px;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.container {
+  width: min(1160px, 100% - 40px);
+  margin-inline: auto;
+}
+
+/* ----- Navigation ----- */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-row {
+  display: flex;
+  align-items: center;
+  gap: 12px 32px;
+  min-height: 68px;
+  padding-block: 12px;
+}
+
+.site-name {
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  gap: 24px;
+  margin-right: auto;
+}
+
+nav a {
+  padding-block: 8px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+nav a:hover {
+  color: var(--text);
+}
+
+/* ----- Buttons and form fields ----- */
+
+.button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--muted);
+}
+
+.button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-dark);
+}
+
+.button.primary:hover {
+  border-color: #bbafff;
+  background: #bbafff;
+}
+
+.button.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.button.danger:hover {
+  background: var(--danger);
+  color: #33080b;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+label {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+textarea {
+  resize: vertical;
+}
+
+input::placeholder {
+  color: var(--muted);
+}
+
+[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.field-error,
+.form-error {
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+
+/* Take no space when there is no error. */
+.field-error:empty,
+.form-error:empty {
+  display: none;
+}
+
+/* ----- Dashboard ----- */
+
+#dashboard {
+  padding-block: 40px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.stats > div {
+  padding: 20px 24px;
+}
+
+.stats > div + div {
+  border-left: 1px solid var(--border);
+}
+
+.stats dt {
+  color: var(--muted);
+}
+
+.stats dd {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The small colored circle beside each status. */
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 50%;
+}
+
+.dot.plan {
+  background: var(--plan);
+}
+
+.dot.watching {
+  background: var(--watching);
+}
+
+.dot.completed {
+  background: var(--completed);
+}
+
+/* ----- Search and filters ----- */
+
+.filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 16px;
+  margin-block: 20px 28px;
+}
+
+.list-message {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 56px 20px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ----- Movie cards ----- */
+
+.movie-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 32px 24px;
+  padding-bottom: 80px;
+  list-style: none;
+}
+
+/* Fade the old results while new ones are loading. */
+.movie-grid[aria-busy="true"] {
+  opacity: 0.5;
+}
+
+.movie-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.poster {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Shows the first letter when a movie has no poster. */
+.poster-letter {
+  color: var(--accent);
+  font-size: 5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.movie-card h3 {
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.movie-details {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.movie-state {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-block: 8px 14px;
+  font-size: 0.9375rem;
+}
+
+.card-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  /* Push the buttons to the bottom so they line up in every row. */
+  margin-top: auto;
+}
+
+/* ----- Dialogs ----- */
+
+dialog {
+  width: min(600px, 100% - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  color: var(--text);
+}
+
+dialog.small {
+  width: min(420px, 100% - 32px);
+}
+
+dialog::backdrop {
+  background: rgb(5 5 12 / 75%);
+}
+
+#delete-text {
+  margin-top: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 16px;
+  margin-top: 20px;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.form-error {
+  margin-top: 16px;
+}
+
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+/* ----- Success message ----- */
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 12px 20px;
+  border-radius: var(--radius);
+  background: var(--text);
+  color: var(--background);
+  font-weight: 600;
+  opacity: 0;
+  transform: translate(-50%, 12px);
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+}
+
+.toast.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ----- Smaller screens ----- */
+
+@media (max-width: 760px) {
+  .header-row {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  /* Move the menu to its own row below the name and button. */
+  nav {
+    order: 1;
+    width: 100%;
+  }
+
+  html {
+    scroll-padding-top: 140px;
+  }
+
+  #dashboard {
+    padding-block: 28px;
+  }
+
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .stats > div {
+    padding: 14px 16px;
+  }
+
+  .stats > div:nth-child(3) {
+    border-left: 0;
+  }
+
+  .stats > div:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
+
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .movie-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 16px;
+  }
+
+  .card-buttons .button {
+    padding-inline: 8px;
+  }
+
+  dialog {
+    padding: 20px;
+  }
+}
+
+/* Respect users who turn off animations on their device. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .toast {
+    transition: none;
+  }
+}
