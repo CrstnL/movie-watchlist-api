@@ -115,7 +115,10 @@ module.exports = {
     ].join('\n'),
   },
   servers: [{ url: '/', description: 'This server' }],
-  tags: [{ name: 'Movies', description: 'Create, read, update and delete movies' }],
+  tags: [
+    { name: 'Movies', description: 'Create, read, update and delete movies' },
+    { name: 'Health', description: 'Check that the API is working' },
+  ],
 
   paths: {
     '/api/v1/movies': {
@@ -272,6 +275,26 @@ module.exports = {
         },
       },
     },
+
+    '/api/v1/health': {
+      get: {
+        tags: ['Health'],
+        summary: 'Check the API and its database',
+        description: '`version` is the Git commit that is running. It is `local` on your computer.',
+        responses: {
+          200: jsonResponse('API is healthy', 'HealthResponse', {
+            success: true,
+            message: 'API is healthy',
+            data: { version: 'local', database: 'connected' },
+          }),
+          503: jsonResponse('The API is running but cannot reach the database.', 'HealthResponse', {
+            success: false,
+            message: 'API cannot reach the database',
+            data: { version: 'local', database: 'disconnected' },
+          }),
+        },
+      },
+    },
   },
 
   components: {
@@ -355,6 +378,21 @@ module.exports = {
               plan_to_watch: { type: 'integer' },
               watching: { type: 'integer' },
               completed: { type: 'integer' },
+            },
+          },
+        },
+      },
+
+      HealthResponse: {
+        type: 'object',
+        properties: {
+          success: { type: 'boolean' },
+          message: { type: 'string' },
+          data: {
+            type: 'object',
+            properties: {
+              version: { type: 'string' },
+              database: { type: 'string', enum: ['connected', 'disconnected'] },
             },
           },
         },

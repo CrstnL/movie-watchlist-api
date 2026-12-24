@@ -1,0 +1,181 @@
+# .github/workflows/ci-cd.yml
+# The CI/CD pipeline for the Movie Watchlist API.
+#
+#   test  ->  build  ->  publish  ->  deploy
+#   (every push)         (main branch only)
+#
+# Each job starts only if the job before it passed.
+
+name: CI/CD
+
+# ----- Trigger: when the pipeline runs -----
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+    branches: [main]
+  # Adds a "Run workflow" button to the Actions tab on GitHub.
+  workflow_dispatch:
+
+# Let the pipeline read the code, and nothing more.
+# The publish job asks for its own extra permission.
+permissions:
+  contents: read
+
+jobs:
+  # ----- Continuous Integration (CI) -----
+
+  test:
+    name: Run tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      # If a test fails, the job fails and the pipeline stops here.
+      - name: Run unit tests
+        run: npm run test:unit
+
+      - name: Run integration tests
+        run: npm run test:integration
+
+  build:
+    name: Build Docker image
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build --build-arg APP_VERSION=${{ github.sha }} --tag movie-watchlist-api .
+
+      # These are sample settings. The page checked here does not need the database.
+      - name: Check that the image starts
+        run: |
+          docker run --detach --name api --publish 5000:5000 \
+            --env SUPABASE_URL=https://example.supabase.co \
+            --env SUPABASE_SECRET_KEY=sample-key \
+            movie-watchlist-api
+
+          curl --fail --silent --show-error --output /dev/null \
+            --retry 10 --retry-delay 2 --retry-all-errors \
+            http://localhost:5000/api-docs/ || { docker logs api; exit 1; }
+
+          echo "The API started inside the container."
+
+      - name: Save the image as a file
+        run: docker save movie-watchlist-api | gzip > image.tar.gz
+
+      # The artifact can be downloaded from the page of this pipeline run.
+      - name: Upload the artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: docker-image
+          path: image.tar.gz
+          retention-days: 7
+
+  # ----- Continuous Deployment (CD) -----
+
+  publish:
+    name: Publish Docker image
+    needs: build
+    # Gate: only the main branch can be released.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.push.outputs.image }}
+    steps:
+      # Use the same image that was built and checked above.
+      - name: Download the artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: docker-image
+
+      - name: Sign in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the image
+        id: push
+        run: |
+          # Image names must be lowercase.
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+
+          docker load --input image.tar.gz
+
+          for TAG in "$GITHUB_SHA" latest; do
+            docker tag movie-watchlist-api "$IMAGE:$TAG"
+            docker push "$IMAGE:$TAG"
+          done
+
+          echo "image=$IMAGE:$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy to Render
+    needs: publish
+    # This job is skipped until the RENDER_URL variable is added on GitHub.
+    if: vars.RENDER_URL != ''
+    runs-on: ubuntu-latest
+    # Deploy one version at a time.
+    concurrency: production
+    environment:
+      name: production
+      url: ${{ vars.RENDER_URL }}
+    steps:
+      - name: Ask Render to deploy the new image
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          IMAGE: ${{ needs.publish.outputs.image }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::error::Add the RENDER_DEPLOY_HOOK_URL secret on GitHub."
+            exit 1
+          fi
+
+          # The image name is part of a URL, so / and : must be encoded.
+          ENCODED_IMAGE=$(jq --raw-output --null-input --arg image "$IMAGE" '$image | @uri')
+
+          curl --fail --silent --show-error --output /dev/null \
+            --request POST "$DEPLOY_HOOK_URL&imgURL=$ENCODED_IMAGE"
+
+          echo "Render accepted the deployment."
+
+      # Wait until the live API is healthy AND is running this exact commit.
+      # Checking the commit proves that the answer is not from the old version.
+      - name: Check the live API
+        env:
+          RENDER_URL: ${{ vars.RENDER_URL }}
+        run: |
+          HEALTH_URL="${RENDER_URL%/}/api/v1/health"
+
+          for ATTEMPT in $(seq 1 40); do
+            RESPONSE=$(curl --silent --max-time 60 "$HEALTH_URL" || true)
+
+            if echo "$RESPONSE" | jq --exit-status --arg version "$GITHUB_SHA" \
+              '.success == true and .data.version == $version' > /dev/null 2>&1; then
+              echo "The new version is live and healthy: $RESPONSE"
+              exit 0
+            fi
+
+            echo "Attempt $ATTEMPT of 40: the new version is not ready yet."
+            sleep 15
+          done
+
+          echo "::error::The new version did not become healthy. Last response: $RESPONSE"
+          exit 1

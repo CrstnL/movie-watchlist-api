@@ -1,5 +1,5 @@
-// tests/movie.test.js
-// Five automated tests for the Movie Watchlist API.
+// tests/integration/movie.test.js
+// Integration tests: each one sends a real HTTP request through the whole Express app.
 // They use a fake (mocked) database, so the real Supabase data is never changed.
 
 const request = require('supertest');
@@ -16,6 +16,7 @@ const mockSupabase = {
   update: jest.fn(() => mockSupabase),
   delete: jest.fn(() => mockSupabase),
   eq: jest.fn(() => mockSupabase),
+  ilike: jest.fn(() => mockSupabase),
   order: jest.fn(() => mockSupabase),
   single: jest.fn(() => mockSupabase),
   maybeSingle: jest.fn(() => mockSupabase),
@@ -24,9 +25,9 @@ const mockSupabase = {
 };
 
 // Use the fake client in place of src/config/supabase.js.
-jest.mock('../src/config/supabase', () => mockSupabase);
+jest.mock('../../src/config/supabase', () => mockSupabase);
 
-const app = require('../src/app');
+const app = require('../../src/app');
 
 const MOVIE_ID = '3f2b8c1e-5d4a-4b6f-9c7d-1a2b3c4d5e6f';
 
@@ -110,5 +111,40 @@ describe('Movie Watchlist API', () => {
 
     // The invalid movie must never reach the database.
     expect(mockSupabase.insert).not.toHaveBeenCalled();
+  });
+
+  test('GET /api/v1/movies filters by title, genre and status', async () => {
+    mockDatabaseResult = { data: [savedMovie], error: null };
+
+    const response = await request(app)
+      .get('/api/v1/movies')
+      .query({ search: 'inter', genre: 'Science Fiction', status: 'Plan to Watch' });
+
+    expect(response.status).toBe(200);
+    expect(mockSupabase.ilike).toHaveBeenCalledWith('title', '%inter%');
+    expect(mockSupabase.ilike).toHaveBeenCalledWith('genre', 'Science Fiction');
+    expect(mockSupabase.eq).toHaveBeenCalledWith('status', 'Plan to Watch');
+  });
+
+  test('GET /api/v1/movies/:id returns 404 when the movie does not exist', async () => {
+    mockDatabaseResult = { data: null, error: null };
+
+    const response = await request(app).get(`/api/v1/movies/${MOVIE_ID}`);
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({ success: false, message: 'Movie not found' });
+  });
+
+  test('a database error returns 500 without showing the real cause', async () => {
+    mockDatabaseResult = { data: null, error: { message: 'secret database detail' } };
+    // Keep the expected error message out of the test output.
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    const response = await request(app).get('/api/v1/movies');
+    consoleError.mockRestore();
+
+    expect(response.status).toBe(500);
+    expect(response.body.success).toBe(false);
+    expect(JSON.stringify(response.body)).not.toContain('secret database detail');
   });
 });

@@ -1,0 +1,8 @@
+# Files that must not go into the Docker image.
+node_modules
+.env
+.git
+.github
+tests
+coverage
+*.md

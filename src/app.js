@@ -7,6 +7,7 @@ const express = require('express');
 const swaggerUi = require('swagger-ui-express');
 
 const movieRoutes = require('./routes/movieRoutes');
+const { checkHealth } = require('./controllers/healthController');
 const swaggerDocument = require('./docs/swagger');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
@@ -17,6 +18,9 @@ app.use(express.json());
 
 // The interactive API documentation.
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+
+// The CI/CD pipeline calls this after every deployment to check that the API works.
+app.get('/api/v1/health', checkHealth);
 
 // The movie endpoints.
 app.use('/api/v1/movies', movieRoutes);
