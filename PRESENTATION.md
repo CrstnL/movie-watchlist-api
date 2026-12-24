@@ -46,7 +46,7 @@ Send **400: invalid movie details** and **404: movie does not exist**.
 
 Open Swagger, try one GET request, then run `npm test`.
 
-> "Swagger documents every endpoint and lets developers test them. I also have five automated tests. They use a fake database, so they never change my real data."
+> "Swagger documents every endpoint and lets developers test them. I also have automated tests. They use a fake database, so they never change my real data."
 
 ### 6. Website
 
@@ -85,7 +85,7 @@ The tests stay fast, work without the internet, and never change the real data.
 It is in `.env`, which Git ignores. Only the server uses it. The website never sees it.
 
 **Is there a login?**
-No. It is outside the scope of this project. It would be the next feature to add before putting the API online.
+No. It is outside the scope of this project. It would be the next feature to add.
 
 ## Submission checklist
 
@@ -93,7 +93,7 @@ No. It is outside the scope of this project. It would be the next feature to add
 |---|---|
 | Working codebase | Run `npm run dev` |
 | Full CRUD on one resource | `src/routes/movieRoutes.js`, `src/controllers/movieController.js` |
-| 3 to 5 tests that pass | `tests/movie.test.js`, run `npm test` |
+| 3 to 5 tests that pass | `tests` folder, run `npm test` |
 | OpenAPI/Swagger specification | `src/docs/swagger.js`, shown at `/api-docs` |
 | User guide: overview | `README.md`, first section |
 | User guide: architecture diagram | `README.md`, System architecture |
@@ -103,7 +103,7 @@ No. It is outside the scope of this project. It would be the next feature to add
 
 Before you submit:
 
-- [ ] `npm test` shows `5 passed`
+- [ ] `npm test` shows `27 passed`
 - [ ] All five CRUD requests work in Postman
 - [ ] The submitted files do not include `.env` or `node_modules`
 - [ ] You can explain each file in your own words

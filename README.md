@@ -15,9 +15,10 @@ A RESTful API for managing a personal list of movies. You can add movies, view a
 7. [Testing with Postman](#testing-with-postman)
 8. [Swagger documentation](#swagger-documentation)
 9. [Automated tests](#automated-tests)
-10. [Website (optional)](#website-optional)
-11. [Design decisions](#design-decisions)
-12. [Troubleshooting](#troubleshooting)
+10. [CI/CD pipeline](#cicd-pipeline)
+11. [Website (optional)](#website-optional)
+12. [Design decisions](#design-decisions)
+13. [Troubleshooting](#troubleshooting)
 
 ## Objectives
 
@@ -37,6 +38,9 @@ A RESTful API for managing a personal list of movies. You can add movies, view a
 | Supabase JavaScript SDK | Lets the server talk to the database |
 | Swagger UI / OpenAPI | Interactive API documentation |
 | Jest and Supertest | Automated tests |
+| Docker | Packs the API so it runs the same everywhere |
+| GitHub Actions | Tests, builds and deploys the API automatically |
+| Render | Hosts the live API |
 | Postman | Manual API testing |
 | HTML, CSS, JavaScript | Optional website |
 
@@ -77,13 +81,19 @@ movie-watchlist-api/
 ├── src/
 │   ├── config/supabase.js              Connects to the database
 │   ├── controllers/movieController.js  Does the work for each endpoint
+│   ├── controllers/healthController.js Reports if the API is working
 │   ├── routes/movieRoutes.js           Matches each URL to a controller
 │   ├── middleware/validateMovie.js     Checks the ID and the movie details
 │   ├── middleware/errorHandler.js      Handles all errors in one format
 │   ├── docs/swagger.js                 OpenAPI description of the API
 │   ├── app.js                          Builds the Express app
 │   └── server.js                       Starts the server
-├── tests/movie.test.js                 The 5 automated tests
+├── tests/
+│   ├── unit/                           Tests for the validation rules
+│   └── integration/                    Tests for the API endpoints
+├── .github/workflows/ci-cd.yml         The CI/CD pipeline
+├── Dockerfile                          Steps to build the Docker image
+├── .dockerignore                       Files to leave out of the image
 ├── public/                             Optional website
 │   ├── index.html                      Page content
 │   ├── style.css                       Page design
@@ -95,7 +105,8 @@ movie-watchlist-api/
 ├── .gitignore                          Files that Git must not upload
 ├── package.json                        Project details, commands and packages
 ├── package-lock.json                   Exact package versions
-├── PRESENTATION.md                     Demo steps, script and checklist
+├── PRESENTATION.md                     Demo steps for the API
+├── DEMO.md                             Demo steps for the CI/CD pipeline
 └── README.md                           This guide
 ```
 
@@ -178,6 +189,7 @@ Base URL: `http://localhost:5000/api/v1/movies`
 | PUT | `/api/v1/movies/:id` | Update a movie | 200 |
 | DELETE | `/api/v1/movies/:id` | Delete a movie | 200 |
 | GET | `/api/v1/movies/stats` | Get the number of movies | 200 |
+| GET | `/api/v1/health` | Check the API and its database | 200 |
 
 ### Query parameters for GET /api/v1/movies
 
@@ -306,6 +318,7 @@ Every error has `success: false` and a `message`. Input errors also list each wr
 | 400 | The body is not valid JSON | `The request body is not valid JSON.` |
 | 404 | No movie has this ID | `Movie not found` |
 | 404 | The URL does not exist | `Route not found: GET /example` |
+| 503 | `/api/v1/health` only: the database cannot be reached | `API cannot reach the database` |
 | 500 | Server or database problem | `Something went wrong on the server. Please try again later.` |
 
 Example, `400 Bad Request`:
@@ -345,6 +358,16 @@ Swagger also uses the real database.
 npm test
 ```
 
+| Command | What it runs |
+|---|---|
+| `npm test` | All tests |
+| `npm run test:unit` | Unit tests only |
+| `npm run test:integration` | Integration tests only |
+
+**Unit tests** (17) call the validation functions directly. They check that good input is accepted and that each kind of wrong input is rejected.
+
+**Integration tests** (10) send HTTP requests through the whole Express app:
+
 | Test | What it proves |
 |---|---|
 | Create a valid movie | Returns 201 and saves the right details |
@@ -352,15 +375,116 @@ npm test
 | Update a movie | Returns 200 with the new status and rating |
 | Delete a movie | Returns 200 and deletes the right ID |
 | Reject invalid input | Returns 400, and nothing reaches the database |
+| Search and filter | Sends the right filters to the database |
+| Movie does not exist | Returns 404 |
+| Database error | Returns 500 without showing the real cause |
+| Health check | Returns 200 when the database works and 503 when it does not (2 tests) |
 
 Expected result:
 
 ```text
-Test Suites: 1 passed, 1 total
-Tests:       5 passed, 5 total
+Test Suites: 3 passed, 3 total
+Tests:       27 passed, 27 total
 ```
 
 The tests use a mocked (fake) database. They do not need the internet or a `.env` file, and they never change the real data.
+
+## CI/CD pipeline
+
+Every push to GitHub is tested and built automatically. If everything passes on the `main` branch, the new version is deployed to the live website without any manual step.
+
+### Chosen tools
+
+| Purpose | Tool | Why |
+|---|---|---|
+| CI/CD platform | GitHub Actions | The code is already on GitHub, so no other account or server is needed |
+| Build and packaging | Docker | The image that was tested is the same one that goes live |
+| Image storage | GitHub Container Registry | Free for public images and works with GitHub Actions |
+| Deployment target | Render | Has a free plan and can run a Docker image |
+| Database | Supabase | Already used by the API |
+
+The pipeline is defined in [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml).
+
+### When it runs
+
+| Event | Test | Build | Publish | Deploy |
+|---|---|---|---|---|
+| Push to `feature/...` | Yes | Yes | No | No |
+| Pull request to `main` | Yes | Yes | No | No |
+| Push to `main` | Yes | Yes | Yes | Yes |
+| Manual run on `main` | Yes | Yes | Yes | Yes |
+
+### What the pipeline does
+
+```text
+Push to main -> Run tests -> Build Docker image -> Publish image -> Deploy to Render -> Check the live API
+```
+
+1. **Trigger:** A push starts the pipeline on a new GitHub machine.
+2. **Test:** It installs the packages with `npm ci`, then runs the unit tests and the integration tests. If one test fails, the pipeline stops here.
+3. **Build:** It builds the Docker image and starts it once to prove that it runs.
+4. **Artifact:** It saves the image as `docker-image`. You can download it from the page of the pipeline run for 7 days.
+5. **Gate:** The next steps run only on `main`, and only if all the steps above passed.
+6. **Publish:** It uploads the same image to GitHub Container Registry. The image tag is the Git commit ID.
+7. **Deploy:** It tells Render to run that exact image.
+8. **Verify:** It calls `/api/v1/health` on the live website until the API is healthy and reports the new commit ID. If this does not happen in time, the pipeline fails.
+
+### How to run the pipeline manually
+
+1. On GitHub, open the **Actions** tab.
+2. Click **CI/CD** in the list on the left.
+3. Click **Run workflow**, keep the branch as `main`, and click the green **Run workflow** button.
+
+### Set up the deployment (only once)
+
+The Deploy job is skipped until these steps are done.
+
+1. **Check the image.** After the first successful run on `main`, open the repository page on GitHub and click `movie-watchlist-api` under **Packages**. If it says **Private**, open **Package settings > Change visibility** and choose **Public**. The image has no secret keys in it.
+2. **Create the Render service.** Sign in to [Render](https://dashboard.render.com), click **New > Web Service**, and choose **Existing Image**. Enter the image URL and click **Connect**:
+
+   ```text
+   ghcr.io/crstnl/movie-watchlist-api:latest
+   ```
+
+3. Choose the **Free** plan. Add these environment variables, then deploy:
+
+   | Name | Value |
+   |---|---|
+   | `SUPABASE_URL` | Your Supabase project URL |
+   | `SUPABASE_SECRET_KEY` | Your Supabase secret key |
+
+   Do not add `PORT`, because Render sets it.
+4. **Copy the deploy hook.** In the Render service, open **Settings** and copy the **Deploy Hook** URL. It is a secret, because anyone who has it can start a deployment.
+5. **Connect GitHub to Render.** In the GitHub repository, open **Settings > Secrets and variables > Actions** and add:
+
+   | Tab | Name | Value |
+   |---|---|---|
+   | Secrets | `RENDER_DEPLOY_HOOK_URL` | The deploy hook URL |
+   | Variables | `RENDER_URL` | The address of the live website, such as `https://your-service.onrender.com` |
+
+6. Run the pipeline manually. All four jobs should be green.
+
+### Where the secret values are
+
+| Value | Where it is saved |
+|---|---|
+| Supabase secret key | `.env` on your computer, and the environment variables on Render |
+| Render deploy hook | GitHub Actions secrets |
+
+None of them is in the code or in the Docker image. The tests use a fake database, so they need no keys.
+
+### If the pipeline fails
+
+Open the failed run in the **Actions** tab and click the red job to read its log.
+
+| Failed step | What to check |
+|---|---|
+| Run unit tests, Run integration tests | Run `npm test` on your computer and fix the failing test |
+| Check that the image starts | Read the server error in the log |
+| Ask Render to deploy the new image | Check the `RENDER_DEPLOY_HOOK_URL` secret, and that the Render service uses the image URL above |
+| Check the live API | Read the last response in the log. `disconnected` means that the Supabase settings on Render are wrong or the Supabase project is paused. |
+
+The live website sleeps after 15 minutes without visitors, because it is on Render's free plan. The first visit after that takes about one minute.
 
 ## Website (optional)
 
@@ -383,7 +507,7 @@ The website only calls the API. If you delete the `public` folder, the API still
 - **Separate `app.js` and `server.js`:** The tests can use the app without starting a real server.
 - **Validation in its own middleware file:** The controllers stay short, and POST and PUT share the same rules.
 - **Private database:** Row Level Security is on with no public policies. Only the server, which has the secret key, can use the table.
-- **No login:** Authentication is outside the scope of this project. Anyone who can reach the server can change the list, so run it locally or add a login before putting it online.
+- **No login:** Authentication is outside the scope of this project. Anyone who can reach the server can change the list, including the live website, so use sample data only. A login should be the next feature.
 
 ## Troubleshooting
 
