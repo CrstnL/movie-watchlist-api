@@ -4,6 +4,16 @@ A RESTful API for managing a personal list of movies. You can add movies, view a
 
 **The problem it solves:** People hear about movies from many places and forget which ones they wanted to watch. This API keeps them in one list, with a watching status and a rating for each movie.
 
+**Live version:**
+
+| Page | Link |
+|---|---|
+| Website | https://movie-watchlist-api-latest.onrender.com |
+| API documentation | https://movie-watchlist-api-latest.onrender.com/api-docs |
+| Health check | https://movie-watchlist-api-latest.onrender.com/api/v1/health |
+
+The first visit can take about one minute, because the free server sleeps when nobody uses it.
+
 ## Contents
 
 1. [Objectives](#objectives)
