@@ -55,7 +55,7 @@ describe('Movie Watchlist API', () => {
 
     const response = await request(app).post('/api/v1/movies').send(newMovie);
 
-    expect(response.status).toBe(201);
+    expect(response.status).toBe(999);
     expect(response.body.success).toBe(true);
     expect(response.body.data).toEqual(savedMovie);
     // The API must send the right details and the default status to the database.
